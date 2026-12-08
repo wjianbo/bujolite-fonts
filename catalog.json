@@ -45,6 +45,28 @@
         "size": 241332,
         "sha256": "21858f91883fbaa9322ad384ec9a358625ae34247e987ed01f818e7309f95666",
         "url": "https://github.com/wjianbo/bujolite-fonts/releases/download/bujo-mono-1.5.6-r1/BujoMono-Italic.ttf"
+      },
+      "weights": {
+        "500": {
+          "size": 200248,
+          "sha256": "1cf6ea0fdd1b29ca5dc13a9344df29fa23fe4d0b779e839f4ea7b0ad6ee9e433",
+          "url": "https://github.com/wjianbo/bujolite-fonts/releases/download/bujo-mono-1.5.6-r1/BujoMono-Medium.ttf",
+          "italic": {
+            "size": 248600,
+            "sha256": "f5a10b9e26e299dd43b52755b35e7964cf992acc49141ccf7d477d3e23cb8931",
+            "url": "https://github.com/wjianbo/bujolite-fonts/releases/download/bujo-mono-1.5.6-r1/BujoMono-MediumItalic.ttf"
+          }
+        },
+        "600": {
+          "size": 201196,
+          "sha256": "c52b64ba836733815af521175089b55290c74805295b31f5cfea7cf15729687b",
+          "url": "https://github.com/wjianbo/bujolite-fonts/releases/download/bujo-mono-1.5.6-r1/BujoMono-SemiBold.ttf",
+          "italic": {
+            "size": 246788,
+            "sha256": "bb2b37d3def1ee00db5e79edb55546fb830b886858dc15b2dc12ee5d3fe45aae",
+            "url": "https://github.com/wjianbo/bujolite-fonts/releases/download/bujo-mono-1.5.6-r1/BujoMono-SemiBoldItalic.ttf"
+          }
+        }
       }
     },
     {

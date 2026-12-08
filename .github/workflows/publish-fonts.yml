@@ -66,7 +66,20 @@ jobs:
       - name: Publish verified catalog on main
         run: |
           set -euo pipefail
-          cp release-assets/catalog.json catalog.json
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import subprocess
+
+          catalog = json.loads(subprocess.check_output(["git", "show", "HEAD:catalog.json"]))
+          release = json.loads(pathlib.Path("release-assets/catalog.json").read_text())
+          if catalog["schemaVersion"] != release["schemaVersion"]:
+              raise ValueError("Release and public catalog schema versions differ")
+          entries = {entry["id"]: entry for entry in catalog["fonts"]}
+          entries.update((entry["id"], entry) for entry in release["fonts"])
+          catalog["fonts"] = list(entries.values())
+          pathlib.Path("catalog.json").write_text(json.dumps(catalog, indent=2) + "\n")
+          PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add catalog.json

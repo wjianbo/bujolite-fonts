@@ -10,11 +10,11 @@
       "size": 4997552,
       "sha256": "a243714cc75adad06b0d17643ff391d56f1be1cd4dd568934fca20df1f945975",
       "licenses": [
-        "https://github.com/wjianbo/bujolite-fonts/releases/download/fonts-2026-12-08/firge35-0.3.0-LICENSE-1.txt",
-        "https://github.com/wjianbo/bujolite-fonts/releases/download/fonts-2026-12-08/firge35-0.3.0-LICENSE-2.txt",
-        "https://github.com/wjianbo/bujolite-fonts/releases/download/fonts-2026-12-08/firge35-0.3.0-LICENSE-3.txt"
+        "https://github.com/wjianbo/bujolite-fonts/releases/download/fonts-2026-12-08-r2/firge35-0.3.0-LICENSE-1.txt",
+        "https://github.com/wjianbo/bujolite-fonts/releases/download/fonts-2026-12-08-r2/firge35-0.3.0-LICENSE-2.txt",
+        "https://github.com/wjianbo/bujolite-fonts/releases/download/fonts-2026-12-08-r2/firge35-0.3.0-LICENSE-3.txt"
       ],
-      "url": "https://github.com/wjianbo/bujolite-fonts/releases/download/fonts-2026-12-08/firge35-0.3.0.ttf"
+      "url": "https://github.com/wjianbo/bujolite-fonts/releases/download/fonts-2026-12-08-r2/firge35-0.3.0.ttf"
     },
     {
       "id": "maple-mono-cn",
@@ -25,9 +25,9 @@
       "size": 18567380,
       "sha256": "892ca1113a44ba8c0e2f8af38bf1e7da787b4ccce5e68d970ecb2d53e5e87f45",
       "licenses": [
-        "https://github.com/wjianbo/bujolite-fonts/releases/download/fonts-2026-12-08/maple-mono-cn-7.9-LICENSE-1.txt"
+        "https://github.com/wjianbo/bujolite-fonts/releases/download/fonts-2026-12-08-r2/maple-mono-cn-7.9-LICENSE-1.txt"
       ],
-      "url": "https://github.com/wjianbo/bujolite-fonts/releases/download/fonts-2026-12-08/maple-mono-cn-7.9.ttf"
+      "url": "https://github.com/wjianbo/bujolite-fonts/releases/download/fonts-2026-12-08-r2/maple-mono-cn-7.9.ttf"
     }
   ]
 }

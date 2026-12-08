@@ -46,6 +46,17 @@
         "sha256": "21858f91883fbaa9322ad384ec9a358625ae34247e987ed01f818e7309f95666",
         "url": "https://github.com/wjianbo/bujolite-fonts/releases/download/bujo-mono-1.5.6-r1/BujoMono-Italic.ttf"
       }
+    },
+    {
+      "id": "special-elite",
+      "name": "Special Elite",
+      "version": "1.001",
+      "size": 166180,
+      "sha256": "a776fcb4ceb8bdf03e2967688ebdad42680de5b91a7e62c17e718ae212d14bc4",
+      "url": "https://github.com/wjianbo/bujolite-fonts/releases/download/special-elite-1.001/SpecialElite-Regular.ttf",
+      "licenses": [
+        "https://github.com/wjianbo/bujolite-fonts/releases/download/special-elite-1.001/LICENSE.txt"
+      ]
     }
   ]
 }

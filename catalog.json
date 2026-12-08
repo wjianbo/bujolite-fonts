@@ -1,4 +1,33 @@
 {
   "schemaVersion": 1,
-  "fonts": []
-}
+  "fonts": [
+    {
+      "id": "firge35",
+      "name": "Firge35",
+      "version": "0.3.0",
+      "upstream": "https://github.com/yuru7/Firge",
+      "archiveSha256": "c986f621000a6598064c7e2078322ed02040af4f7804d258033df949b35b0527",
+      "size": 4997552,
+      "sha256": "a243714cc75adad06b0d17643ff391d56f1be1cd4dd568934fca20df1f945975",
+      "licenses": [
+        "https://github.com/wjianbo/bujolite-fonts/releases/download/fonts-2026-12-08/firge35-0.3.0-LICENSE-1.txt",
+        "https://github.com/wjianbo/bujolite-fonts/releases/download/fonts-2026-12-08/firge35-0.3.0-LICENSE-2.txt",
+        "https://github.com/wjianbo/bujolite-fonts/releases/download/fonts-2026-12-08/firge35-0.3.0-LICENSE-3.txt"
+      ],
+      "url": "https://github.com/wjianbo/bujolite-fonts/releases/download/fonts-2026-12-08/firge35-0.3.0.ttf"
+    },
+    {
+      "id": "maple-mono-cn",
+      "name": "Maple Mono Normal NL CN",
+      "version": "7.9",
+      "upstream": "https://github.com/subframe7536/maple-font",
+      "archiveSha256": "20e31f4c2188e2da8519048a92b3cc0413eb02e3bb960c5f94ac7c65ad0a9e2d",
+      "size": 18567380,
+      "sha256": "892ca1113a44ba8c0e2f8af38bf1e7da787b4ccce5e68d970ecb2d53e5e87f45",
+      "licenses": [
+        "https://github.com/wjianbo/bujolite-fonts/releases/download/fonts-2026-12-08/maple-mono-cn-7.9-LICENSE-1.txt"
+      ],
+      "url": "https://github.com/wjianbo/bujolite-fonts/releases/download/fonts-2026-12-08/maple-mono-cn-7.9.ttf"
+    }
+  ]
+}\n

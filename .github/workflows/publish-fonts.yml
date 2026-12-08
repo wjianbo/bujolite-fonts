@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      RELEASE_TAG: fonts-2026-12-08
+      RELEASE_TAG: fonts-2026-12-08-r2
     steps:
       - uses: actions/checkout@v4
       - name: Extract pinned upstream fonts
@@ -46,8 +46,9 @@ jobs:
               assert notices
               entry["licenses"] = notices
               del entry["path"]
-          (out / "catalog.json").write_text(json.dumps(catalog, indent=2) + "\\n")
+          (out / "catalog.json").write_text(json.dumps(catalog, indent=2) + "\n")
           PY
+          python3 -m json.tool release-assets/catalog.json >/dev/null
       - name: Publish immutable versioned assets
         run: |
           set -euo pipefail

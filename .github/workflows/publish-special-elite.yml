@@ -1,0 +1,65 @@
+name: Publish Special Elite
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-special-elite.yml]
+permissions:
+  contents: write
+concurrency:
+  group: publish-fonts
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: special-elite-1.001
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch exact upstream blobs
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          base=https://raw.githubusercontent.com/google/fonts/0c42307921ce94c085ce191020cde436f8396ec3/apache/specialelite
+          curl --fail --location --retry 3 "$base/SpecialElite-Regular.ttf" -o release-assets/SpecialElite-Regular.ttf
+          curl --fail --location --retry 3 "$base/LICENSE.txt" -o release-assets/LICENSE.txt
+          test "$(git hash-object release-assets/SpecialElite-Regular.ttf)" = 6654876f95f11cb2b55c7c4254727ef68dbea74c
+          test "$(git hash-object release-assets/LICENSE.txt)" = d645695673349e3947e8e5ae42332d0ac3164cd7
+      - name: Publish immutable assets
+        run: |
+          set -euo pipefail
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" release-assets/* --target "$GITHUB_SHA" --draft --title "Special Elite 1.001" --notes "Pinned Google Fonts source, unmodified font and Apache 2.0 license."
+            gh release edit "$RELEASE_TAG" --draft=false
+          fi
+          mkdir verified-assets
+          gh release download "$RELEASE_TAG" --dir verified-assets
+          diff -r release-assets verified-assets
+      - name: Update public catalog
+        run: |
+          set -euo pipefail
+          git pull --ff-only origin main
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          path = Path("catalog.json")
+          catalog = json.loads(path.read_text())
+          assert catalog["schemaVersion"] == 1
+          data = Path("verified-assets/SpecialElite-Regular.ttf").read_bytes()
+          base = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{os.environ['RELEASE_TAG']}/"
+          entry = dict(id="special-elite", name="Special Elite", version="1.001", size=len(data),
+                       sha256=hashlib.sha256(data).hexdigest(), url=base+"SpecialElite-Regular.ttf",
+                       licenses=[base+"LICENSE.txt"])
+          catalog["fonts"] = [f for f in catalog["fonts"] if f["id"] != entry["id"]] + [entry]
+          path.write_text(json.dumps(catalog, indent=2) + "\n")
+          PY
+          python3 -m json.tool catalog.json >/dev/null
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add catalog.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish verified Special Elite catalog entry"
+            git push origin HEAD:main
+          fi

@@ -1,0 +1,75 @@
+name: Publish fonts
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/publish-fonts.yml
+permissions:
+  contents: write
+concurrency:
+  group: publish-fonts
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: fonts-2026-12-08
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract pinned upstream fonts
+        run: python3 scripts/import_fonts.py
+      - name: Prepare release assets and catalog
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, shutil
+          root = pathlib.Path.cwd()
+          out = root / "release-assets"
+          out.mkdir()
+          catalog = json.loads((root / "catalog.json").read_text())
+          base = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{os.environ['RELEASE_TAG']}/"
+          assert len(catalog["fonts"]) == 2
+          for entry in catalog["fonts"]:
+              font = root / entry["path"]
+              assert font.stat().st_size == entry["size"]
+              assert hashlib.sha256(font.read_bytes()).hexdigest() == entry["sha256"]
+              asset = entry["id"] + "-" + entry["version"] + ".ttf"
+              shutil.copyfile(font, out / asset)
+              entry["url"] = base + asset
+              notices = []
+              for i, path in enumerate(entry["licenses"], 1):
+                  name = f"{entry['id']}-{entry['version']}-LICENSE-{i}.txt"
+                  shutil.copyfile(root / path, out / name)
+                  notices.append(base + name)
+              assert notices
+              entry["licenses"] = notices
+              del entry["path"]
+          (out / "catalog.json").write_text(json.dumps(catalog, indent=2) + "\\n")
+          PY
+      - name: Publish immutable versioned assets
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            mkdir -p existing-assets
+            gh release download "$RELEASE_TAG" --dir existing-assets
+            diff -r release-assets existing-assets
+          else
+            gh release create "$RELEASE_TAG" release-assets/* --target "$GITHUB_SHA" --draft --title "BujoLite fonts 2026-12-08" --notes "Unmodified upstream font files with their corresponding licenses and SHA-256 catalog."
+            gh release edit "$RELEASE_TAG" --draft=false
+          fi
+          mkdir -p verified-assets
+          gh release download "$RELEASE_TAG" --dir verified-assets
+          diff -r release-assets verified-assets
+      - name: Publish verified catalog on main
+        run: |
+          set -euo pipefail
+          cp release-assets/catalog.json catalog.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add catalog.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish verified font download catalog"
+            git push origin HEAD:main
+          fi

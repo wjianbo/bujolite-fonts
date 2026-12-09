@@ -4,4 +4,4 @@ Public distribution catalog for optional BujoLite fonts. No journal data, creden
 
 `catalog.json` lists published font files only. Each entry contains an immutable HTTPS URL, version, byte length, SHA-256 digest and upstream license information. Fonts remain subject to their respective upstream licenses.
 
-Planned: Firge35 Regular and Maple Mono Normal NL CN Regular. Only verified, licensed files are published. The catalog starts empty until assets are verified.
+Firge35 and Maple Mono Normal NL CN are distributed as single-weight fonts. Victor Mono Custom is a derived Bold family with ss01, ss03 and ss06 as defaults, with matching Bold Italic for notes. Publish only verified, licensed assets and update catalog.json after release verification.

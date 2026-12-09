@@ -2,9 +2,16 @@ name: Victor Mono Custom
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: victor-mono-custom-publish
+  cancel-in-progress: false
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: victor-mono-custom-1.5.6-r1
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,3 +25,75 @@ jobs:
           name: victor-mono-custom
           path: dist/victor-mono-custom/
           if-no-files-found: error
+      - name: Publish and verify release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          src=dist/victor-mono-custom
+          assets=(VictorMonoCustom-Bold.ttf VictorMonoCustom-BoldItalic.ttf LICENSE.txt README.txt)
+          files=()
+          for asset in "${assets[@]}"; do
+            test -s "$src/$asset"
+            files+=("$src/$asset")
+          done
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" "${files[@]}" --target "$GITHUB_SHA" --draft --title "Victor Mono Custom 1.5.6-r1" --notes "Bold and Bold Italic derived from Victor Mono v1.5.6; ss01, ss03 and ss06 defaults. SIL OFL 1.1."
+          fi
+          mkdir -p verified-release
+          gh release download "$RELEASE_TAG" --dir verified-release
+          for asset in "${assets[@]}"; do
+            cmp "$src/$asset" "verified-release/$asset"
+          done
+          if [ "$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)" = true ]; then
+            gh release edit "$RELEASE_TAG" --draft=false
+          fi
+          mkdir -p verified-public
+          for asset in "${assets[@]}"; do
+            curl --fail --silent --show-error --location --retry 4 --output "verified-public/$asset" "https://github.com/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG/$asset"
+            cmp "$src/$asset" "verified-public/$asset"
+          done
+      - name: Update verified download catalog
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git checkout --detach origin/main
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          path = Path("catalog.json")
+          catalog = json.loads(path.read_text())
+          assert catalog["schemaVersion"] == 1
+          base = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{os.environ['RELEASE_TAG']}/"
+          def face(name):
+              data = (Path("verified-public") / name).read_bytes()
+              return {"size": len(data), "sha256": hashlib.sha256(data).hexdigest(), "url": base + name}
+          entry = {
+              "id": "victor-mono-custom",
+              "name": "Victor Mono Custom",
+              "version": "1.5.6-r1",
+              "upstream": "https://github.com/rubjo/victor-mono/releases/tag/v1.5.6",
+              **face("VictorMonoCustom-Bold.ttf"),
+              "italic": face("VictorMonoCustom-BoldItalic.ttf"),
+              "licenses": [base + "LICENSE.txt"],
+          }
+          fonts = catalog["fonts"]
+          positions = [i for i, f in enumerate(fonts) if f["id"] in {"bujo-mono", "victor-mono-custom"}]
+          assert positions, "Expected existing Victor Mono entry"
+          index = positions[0]
+          fonts = [f for f in fonts if f["id"] not in {"bujo-mono", "victor-mono-custom"}]
+          fonts.insert(index, entry)
+          assert len({f["id"] for f in fonts}) == len(fonts)
+          catalog["fonts"] = fonts
+          path.write_text(json.dumps(catalog, indent=2) + "\n")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add catalog.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish verified Victor Mono Custom Bold catalog"
+            git push origin HEAD:main
+          fi

@@ -1,13 +1,5 @@
-name: Bujo Mono
+name: Victor Mono Custom
 on:
-  push:
-    paths:
-      - scripts/build_victor_ss03.py
-      - .github/workflows/victor-ss03.yml
-  pull_request:
-    paths:
-      - scripts/build_victor_ss03.py
-      - .github/workflows/victor-ss03.yml
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,6 +15,6 @@ jobs:
       - run: python scripts/build_victor_ss03.py
       - uses: actions/upload-artifact@v4
         with:
-          name: bujo-mono
-          path: dist/bujo-mono/
+          name: victor-mono-custom
+          path: dist/victor-mono-custom/
           if-no-files-found: error

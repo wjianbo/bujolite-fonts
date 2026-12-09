@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build and verify the static Bujo Mono family from Victor Mono v1.5.6."""
+"""Build and verify the static Victor Mono Custom family from Victor Mono v1.5.6."""
 import hashlib
 import io
 from pathlib import Path
@@ -12,9 +12,9 @@ from fontTools.ttLib import TTFont
 
 
 BASE = "https://raw.githubusercontent.com/rubjo/victor-mono/v1.5.6/"
-OUT = Path("dist/bujo-mono")
-WEIGHTS = ("Thin", "ExtraLight", "Light", "Regular", "Medium", "SemiBold", "Bold")
-SLANTS = ("", "Italic", "Oblique")
+OUT = Path("dist/victor-mono-custom")
+WEIGHTS = ("Bold",)
+SLANTS = ("", "Italic")
 DEFAULTS = {"ss01": "a", "ss03": "0", "ss06": "7"}
 FAMILY_NAME_IDS = {1, 4, 6, 16, 18, 20, 21, 25}
 
@@ -76,13 +76,13 @@ def preserve_substitutions(font, replacements):
 
 
 def rename(font):
-    postscript = font["name"].getDebugName(6).replace("VictorMono", "BujoMono")
+    postscript = font["name"].getDebugName(6).replace("VictorMono", "VictorMonoCustom")
     for record in font["name"].names:
         if record.nameID == 3:
             record.string = f"{postscript};1.5.6-ss010306.1"
         elif record.nameID in FAMILY_NAME_IDS:
-            record.string = record.toUnicode().replace("Victor Mono", "Bujo Mono").replace(
-                "VictorMono", "BujoMono"
+            record.string = record.toUnicode().replace("Victor Mono", "Victor Mono Custom").replace(
+                "VictorMono", "VictorMonoCustom"
             )
 
 
@@ -123,7 +123,7 @@ def verify_shaping(source, built):
 
 
 def build_font(data, style):
-    output = OUT / f"BujoMono-{style}.ttf"
+    output = OUT / f"VictorMonoCustom-{style}.ttf"
     with TTFont(io.BytesIO(data), recalcBBoxes=False, recalcTimestamp=False) as font:
         replacements = default_glyphs(font)
         codepoints = [ord(character) for character in DEFAULTS.values()]
@@ -169,9 +169,9 @@ def main():
                 build_font(upstream.read(f"TTF/VictorMono-{style}.ttf"), style)
         (OUT / "LICENSE.txt").write_bytes(upstream.read("LICENSE.txt"))
     (OUT / "README.txt").write_text(
-        "Bujo Mono is derived from Victor Mono v1.5.6 and licensed under the SIL OFL 1.1.\n"
-        "This package contains 21 static TrueType fonts (seven weights, each with an\n"
-        "upright, Italic and Oblique face). The default forms of a, 0 and 7 are\n"
+        "Victor Mono Custom is derived from Victor Mono v1.5.6 and licensed under the SIL OFL 1.1.\n"
+        "This package contains two static TrueType fonts (Bold upright and Bold Italic).\n"
+        "The default forms of a, 0 and 7 are\n"
         "Victor Mono's ss01, ss03 and ss06 alternates, respectively.\n",
         encoding="utf-8",
     )

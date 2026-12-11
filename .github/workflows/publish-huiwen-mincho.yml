@@ -1,0 +1,76 @@
+name: Publish Huiwen Mincho
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-huiwen-mincho.yml]
+permissions:
+  contents: write
+concurrency:
+  group: publish-fonts
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: huiwen-mincho-20241203
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and verify pinned upstream font
+        run: |
+          set -euo pipefail
+          mkdir release-assets
+          base=https://raw.githubusercontent.com/bosswnx/huiwenmincho-improved/4ef5fe2b978d4bbd186b60e9e0aeea61e2f1c206
+          curl -fL --retry 3 "$base/%E5%8C%AF%E6%96%87%E6%98%8E%E6%9C%9D%E9%AB%94.ttf" -o release-assets/Huiwenmincho-improved.ttf
+          curl -fL --retry 3 "$base/LICENSE" -o release-assets/CC0.txt
+          test "$(git hash-object release-assets/Huiwenmincho-improved.ttf)" = 03b266ac0bb3641acb36c3d843269405ab60296b
+          test "$(git hash-object release-assets/CC0.txt)" = 0e259d42c996742e9e3cba14c677129b2c1b6311
+          test "$(wc -c < release-assets/Huiwenmincho-improved.ttf)" -eq 24866404
+          python3 - <<'PY'
+          from pathlib import Path
+          assert Path("release-assets/Huiwenmincho-improved.ttf").read_bytes()[:4] == bytes.fromhex("00010000")
+          PY
+          cat > release-assets/UPSTREAM-NOTICE.txt <<'EOF'
+          Huiwen Mincho by 特里王 (Terri Wong); punctuation improvements by bosswnx.
+          Original announcement: https://zhuanlan.zhihu.com/p/344103391
+          Original permission statement reproduced at https://font.doany.cn/f/huiwen-mincho
+          Original font permits free printing, display, embedding, redistribution, inclusion in larger software packages and creation of derivative fonts; standalone resale of the font is prohibited.
+          The original font derives from Oradano Mincho, whose terms permit use, redistribution, bundled sale and derivative fonts.
+          CC0.txt accompanies the punctuation improvements; it does not override original upstream restrictions. BujoLite distributes this unmodified upstream derivative without charge.
+          EOF
+      - name: Publish and verify release
+        run: |
+          set -euo pipefail
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" release-assets/* --target "$GITHUB_SHA" --draft --title "Huiwen Mincho 20241203" --notes "Pinned punctuation-corrected TTF; original attribution and restrictions retained."
+            gh release edit "$RELEASE_TAG" --draft=false
+          fi
+          mkdir verified-assets
+          gh release download "$RELEASE_TAG" --dir verified-assets
+          diff -r release-assets verified-assets
+      - name: Update public catalog
+        run: |
+          set -euo pipefail
+          git pull --ff-only origin main
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          path = Path("catalog.json")
+          catalog = json.loads(path.read_text())
+          assert catalog["schemaVersion"] == 1
+          data = Path("verified-assets/Huiwenmincho-improved.ttf").read_bytes()
+          base = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{os.environ['RELEASE_TAG']}/"
+          entry = dict(id="huiwen-mincho", name="Huiwen Mincho", version="20241203", upstream="https://github.com/bosswnx/huiwenmincho-improved/releases/tag/20241203", size=len(data), sha256=hashlib.sha256(data).hexdigest(), url=base+"Huiwenmincho-improved.ttf", licenses=[base+"CC0.txt", base+"UPSTREAM-NOTICE.txt"])
+          catalog["fonts"] = [f for f in catalog["fonts"] if f["id"] != entry["id"]] + [entry]
+          path.write_text(json.dumps(catalog, indent=2) + "\n")
+          PY
+          python3 -m json.tool catalog.json >/dev/null
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add catalog.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish verified Huiwen Mincho catalog entry"
+            git push origin HEAD:main
+          fi

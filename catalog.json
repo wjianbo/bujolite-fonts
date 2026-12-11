@@ -69,6 +69,30 @@
         "https://github.com/wjianbo/bujolite-fonts/releases/download/huiwen-mincho-20241203/CC0.txt",
         "https://github.com/wjianbo/bujolite-fonts/releases/download/huiwen-mincho-20241203/UPSTREAM-NOTICE.txt"
       ]
+    },
+    {
+      "id": "source-han-serif-cn",
+      "name": "Source Han Serif CN",
+      "version": "2.003R",
+      "upstream": "https://github.com/adobe-fonts/source-han-serif/releases/tag/2.003R",
+      "size": 25125104,
+      "sha256": "8e052cbcdbd0f03496c9ad05da7d57901549286d5efd30f3caf66a393f6c389b",
+      "url": "https://github.com/wjianbo/bujolite-fonts/releases/download/chinese-fonts-2026-12-r1/SourceHanSerifCN-VF.ttf",
+      "licenses": [
+        "https://github.com/wjianbo/bujolite-fonts/releases/download/chinese-fonts-2026-12-r1/SourceHanSerif-LICENSE.txt"
+      ]
+    },
+    {
+      "id": "lxgw-wenkai",
+      "name": "LXGW WenKai",
+      "version": "1.530",
+      "upstream": "https://github.com/lxgw/LxgwWenKai/releases/tag/v1.530",
+      "size": 25928940,
+      "sha256": "2d73eea94ad808999d90c0000c239a84a33b09d4bc6ab6c5b8bbf1eda8a7fc8b",
+      "url": "https://github.com/wjianbo/bujolite-fonts/releases/download/chinese-fonts-2026-12-r1/LXGWWenKai-Regular.ttf",
+      "licenses": [
+        "https://github.com/wjianbo/bujolite-fonts/releases/download/chinese-fonts-2026-12-r1/LXGWWenKai-LICENSE.txt"
+      ]
     }
   ]
 }

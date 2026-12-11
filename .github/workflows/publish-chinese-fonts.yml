@@ -1,0 +1,84 @@
+name: Publish Chinese fonts
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-chinese-fonts.yml]
+permissions:
+  contents: write
+concurrency:
+  group: publish-fonts
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: chinese-fonts-2026-12-r1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and verify upstream fonts
+        run: |
+          set -euo pipefail
+          mkdir release-assets
+          adobe=https://raw.githubusercontent.com/adobe-fonts/source-han-serif/7889f11bf31170b5d092a083b357c8c8130f89e0
+          lxgw=https://raw.githubusercontent.com/lxgw/LxgwWenKai/4becfb4d5cf0c92cfdb60a6e9b504bda43315325
+          curl -fL --retry 3 "$adobe/Variable/TTF/Subset/SourceHanSerifCN-VF.ttf" -o release-assets/SourceHanSerifCN-VF.ttf
+          curl -fL --retry 3 "$adobe/LICENSE.txt" -o release-assets/SourceHanSerif-LICENSE.txt
+          curl -fL --retry 3 https://github.com/lxgw/LxgwWenKai/releases/download/v1.530/LXGWWenKai-Regular.ttf -o release-assets/LXGWWenKai-Regular.ttf
+          curl -fL --retry 3 "$lxgw/OFL.txt" -o release-assets/LXGWWenKai-LICENSE.txt
+          test "$(git hash-object release-assets/SourceHanSerifCN-VF.ttf)" = 66d2c1b059dab134388f3eb4d231272df09bb05d
+          test "$(git hash-object release-assets/SourceHanSerif-LICENSE.txt)" = 07235a78b936958799812313565ba0d03e7cd7dd
+          test "$(git hash-object release-assets/LXGWWenKai-LICENSE.txt)" = bb1634cb03ee7202d5c66bf2754705493bd73e1e
+          echo '2d73eea94ad808999d90c0000c239a84a33b09d4bc6ab6c5b8bbf1eda8a7fc8b  release-assets/LXGWWenKai-Regular.ttf' | sha256sum -c -
+          python3 - <<'PY'
+          from pathlib import Path
+          for name, size in [('SourceHanSerifCN-VF.ttf', 25125104), ('LXGWWenKai-Regular.ttf', 25928940)]:
+              data = (Path('release-assets') / name).read_bytes()
+              assert len(data) == size and len(data) < 50000000
+              assert data[:4] == bytes.fromhex('00010000')
+          PY
+      - name: Publish immutable assets
+        run: |
+          set -euo pipefail
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" release-assets/* --target "$GITHUB_SHA" --draft --title "Source Han Serif CN and LXGW WenKai" --notes "Unmodified official TTF assets and upstream SIL OFL 1.1 licenses. Source Han Serif CN 2.003R variable and LXGW WenKai v1.530 Regular."
+          fi
+          if [ "$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)" = true ]; then
+            gh release edit "$RELEASE_TAG" --draft=false
+          fi
+          mkdir verified-assets
+          gh release download "$RELEASE_TAG" --dir verified-assets
+          diff -r release-assets verified-assets
+      - name: Update public catalog
+        run: |
+          set -euo pipefail
+          git pull --ff-only origin main
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          path = Path("catalog.json")
+          catalog = json.loads(path.read_text())
+          assert catalog["schemaVersion"] == 1
+          base = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{os.environ['RELEASE_TAG']}/"
+          sources = [
+              ("source-han-serif-cn", "Source Han Serif CN", "2.003R", "https://github.com/adobe-fonts/source-han-serif/releases/tag/2.003R", "SourceHanSerifCN-VF.ttf", "SourceHanSerif-LICENSE.txt"),
+              ("lxgw-wenkai", "LXGW WenKai", "1.530", "https://github.com/lxgw/LxgwWenKai/releases/tag/v1.530", "LXGWWenKai-Regular.ttf", "LXGWWenKai-LICENSE.txt"),
+          ]
+          entries = []
+          for id, name, version, upstream, filename, license in sources:
+              data = (Path("verified-assets") / filename).read_bytes()
+              entries.append(dict(id=id, name=name, version=version, upstream=upstream, size=len(data), sha256=hashlib.sha256(data).hexdigest(), url=base+filename, licenses=[base+license]))
+          ids = {f["id"] for f in entries}
+          catalog["fonts"] = [f for f in catalog["fonts"] if f["id"] not in ids] + entries
+          path.write_text(json.dumps(catalog, indent=2) + "\n")
+          PY
+          python3 -m json.tool catalog.json >/dev/null
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add catalog.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish verified Source Han Serif CN and LXGW WenKai catalog entries"
+            git push origin HEAD:main
+          fi

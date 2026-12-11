@@ -56,6 +56,19 @@
       "licenses": [
         "https://github.com/wjianbo/bujolite-fonts/releases/download/special-elite-1.001/LICENSE.txt"
       ]
+    },
+    {
+      "id": "huiwen-mincho",
+      "name": "Huiwen Mincho",
+      "version": "20241203",
+      "upstream": "https://github.com/bosswnx/huiwenmincho-improved/releases/tag/20241203",
+      "size": 24866404,
+      "sha256": "90bb5b835fd5841a46fa8fca4fe1c82aeb4b9c02be15eadc3effc60dad4fef58",
+      "url": "https://github.com/wjianbo/bujolite-fonts/releases/download/huiwen-mincho-20241203/Huiwenmincho-improved.ttf",
+      "licenses": [
+        "https://github.com/wjianbo/bujolite-fonts/releases/download/huiwen-mincho-20241203/CC0.txt",
+        "https://github.com/wjianbo/bujolite-fonts/releases/download/huiwen-mincho-20241203/UPSTREAM-NOTICE.txt"
+      ]
     }
   ]
 }

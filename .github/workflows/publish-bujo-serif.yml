@@ -1,0 +1,99 @@
+name: Publish Bujo Serif
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/build_bujo_serif.py
+      - .github/workflows/publish-bujo-serif.yml
+permissions:
+  contents: write
+concurrency:
+  group: publish-fonts
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: bujo-serif-1.0.0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install fonttools==4.58.5 uharfbuzz==0.50.2
+      - name: Download pinned inputs and notices
+        run: |
+          set -euo pipefail
+          mkdir -p inputs release-assets
+          python - <<'PY'
+          import json, urllib.request
+          from pathlib import Path
+          entries = {e['id']:e for e in json.loads(Path('catalog.json').read_text())['fonts']}
+          for id, name in [('special-elite','SpecialElite-Regular.ttf'),('huiwen-mincho','Huiwenmincho-improved.ttf')]:
+              e = entries[id]
+              urllib.request.urlretrieve(e['url'], Path('inputs') / name)
+              for url in e['licenses']:
+                  urllib.request.urlretrieve(url, Path('release-assets') / (id+'-'+url.rsplit('/',1)[1]))
+          PY
+      - name: Build twice and verify reproducibility
+        run: |
+          python scripts/build_bujo_serif.py inputs release-assets/BujoSerif-Regular.ttf
+          python scripts/build_bujo_serif.py inputs inputs/rebuilt.ttf
+          cmp release-assets/BujoSerif-Regular.ttf inputs/rebuilt.ttf
+      - name: Shape mixed script samples
+        run: |
+          python - <<'PY'
+          import uharfbuzz as hb
+          from pathlib import Path
+          font = hb.Font(hb.Face(Path('release-assets/BujoSerif-Regular.ttf').read_bytes()))
+          hb.ot_font_set_funcs(font)
+          for sample in ['Read 10 pages.', '明日の予定を確認する', '完成今天的开发任务', 'Tennis 19:00 テニス練習', 'ABC 123，。']:
+              buf = hb.Buffer()
+              buf.add_str(sample)
+              buf.guess_segment_properties()
+              hb.shape(font, buf)
+              assert all(g.codepoint for g in buf.glyph_infos), sample
+              assert sum(p.x_advance for p in buf.glyph_positions)>0, sample
+          PY
+      - name: Add derivative notice
+        run: |
+          printf '%s\n' 'Bujo Serif 1.0.0: modified derivative of Special Elite 1.001 and Huiwen Mincho 20241203.' 'ASCII outlines from Special Elite; remaining characters from Huiwen Mincho. Metrics and font names modified; hinting removed.' 'See accompanying upstream notices and licenses. No standalone resale under Huiwen upstream terms.' > release-assets/DERIVATIVE-NOTICE.txt
+          sha256sum release-assets/BujoSerif-Regular.ttf
+      - name: Publish immutable release and verify
+        run: |
+          set -euo pipefail
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" release-assets/* --target "$GITHUB_SHA" --draft --title "Bujo Serif 1.0.0" --notes "Derived font; accompanying upstream licenses and restrictions apply."
+            gh release edit "$RELEASE_TAG" --draft=false
+          fi
+          mkdir verified-assets
+          gh release download "$RELEASE_TAG" --dir verified-assets
+          diff -r release-assets verified-assets
+      - name: Update catalog after verification
+        run: |
+          set -euo pipefail
+          git pull --ff-only origin main
+          python - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          p=Path("catalog.json")
+          catalog=json.loads(p.read_text())
+          assert catalog["schemaVersion"] == 1
+          assets=Path("verified-assets")
+          data=(assets/"BujoSerif-Regular.ttf").read_bytes()
+          base=f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{os.environ['RELEASE_TAG']}/"
+          entry=dict(id="bujo-serif",name="Bujo Serif",version="1.0.0",size=len(data),sha256=hashlib.sha256(data).hexdigest(),url=base+"BujoSerif-Regular.ttf",licenses=[base+x.name for x in sorted(assets.glob("*.txt"))])
+          catalog["fonts"]=[f for f in catalog["fonts"] if f["id"]!=entry["id"]]+[entry]
+          p.write_text(json.dumps(catalog,indent=2)+"\n")
+          PY
+          python -m json.tool catalog.json >/dev/null
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add catalog.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish verified Bujo Serif catalog entry"
+            git push origin HEAD:main
+          fi

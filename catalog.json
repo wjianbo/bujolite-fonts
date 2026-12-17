@@ -93,6 +93,20 @@
       "licenses": [
         "https://github.com/wjianbo/bujolite-fonts/releases/download/chinese-fonts-2026-12-r1/LXGWWenKai-LICENSE.txt"
       ]
+    },
+    {
+      "id": "bujo-serif",
+      "name": "Bujo Serif",
+      "version": "1.0.0",
+      "size": 24757556,
+      "sha256": "664037ef33f98ee7f8b3945b5e3dc73f4ce74d908f83cfe8eda72a9427d2e37a",
+      "url": "https://github.com/wjianbo/bujolite-fonts/releases/download/bujo-serif-1.0.0/BujoSerif-Regular.ttf",
+      "licenses": [
+        "https://github.com/wjianbo/bujolite-fonts/releases/download/bujo-serif-1.0.0/DERIVATIVE-NOTICE.txt",
+        "https://github.com/wjianbo/bujolite-fonts/releases/download/bujo-serif-1.0.0/huiwen-mincho-CC0.txt",
+        "https://github.com/wjianbo/bujolite-fonts/releases/download/bujo-serif-1.0.0/huiwen-mincho-UPSTREAM-NOTICE.txt",
+        "https://github.com/wjianbo/bujolite-fonts/releases/download/bujo-serif-1.0.0/special-elite-LICENSE.txt"
+      ]
     }
   ]
 }
